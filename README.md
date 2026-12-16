@@ -26,7 +26,7 @@ Instead of C# / UdonSharp `AudioSource.GetOutputData`, this port drives AudioLin
 
 ## Requirements & Getting Started (Altspace)
 - **Unity:** `6000.3.21f1` (Universal Render Pipeline `17.4.0`)
-- **Packages:** `com.sidequest.creator-sdk` (`4.0.25`), `com.unity.visualscripting` (`1.9.11`)
+- **Packages:** `com.sidequest.creator-sdk` (`4.0.25` or latest), `com.unity.visualscripting` (`1.9.11`)
 
 ### Opening the Altspace Project
 1. Clone this repository.
