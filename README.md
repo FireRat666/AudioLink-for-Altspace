@@ -25,12 +25,12 @@ Instead of C# / UdonSharp `AudioSource.GetOutputData`, this port drives AudioLin
    - Built-in AudioLink materials and Amplify demo shaders are updated for Unity 6 URP (`_UNIVERSAL_RENDER_PIPELINE`, `UniversalForward` + `DepthOnly`).
 
 ## Requirements & Getting Started (Altspace)
-- **Unity:** `6000.4.4f1` (Universal Render Pipeline `17.4.0`)
+- **Unity:** `6000.3.21f1` (Universal Render Pipeline `17.4.0`)
 - **Packages:** `com.sidequest.creator-sdk` (`4.0.25`), `com.unity.visualscripting` (`1.9.11`)
 
 ### Opening the Altspace Project
 1. Clone this repository.
-2. Open the **`AudioLinkAltspaceUnityProject`** folder in Unity `6000.4.4f1`.
+2. Open the **`AudioLinkAltspaceUnityProject`** folder in Unity `6000.3.21f1`.
    - Its `Packages/manifest.json` references `../Packages/com.llealloo.audiolink` directly, so package updates stay in sync.
 3. Open one of the included demo scenes:
    - `Assets/AudioLinkForAltspace-v0.2/AudioLink_fire-v-player.unity` — Demo scene wired with a Fire-V-Player snippet (`Assets/WebRoot/index.html`) and built-in AudioLink demo quads.
