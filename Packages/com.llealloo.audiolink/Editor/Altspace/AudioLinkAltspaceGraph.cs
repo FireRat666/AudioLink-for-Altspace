@@ -12,12 +12,15 @@
 //                                   scene's "Fire-V-Player World Video", under which Fire-V-Player puts its world
 //                                   video player's screen (speakers "Video Sound FrontLeft", "...FrontRight" and so
 //                                   on, or one speaker).
-//   SearchPoints, SearchRadius      and objects with a collider on the UI layer within SearchRadius of these (their
-//                                   whole object, from the top): Fire-V-Player's BS Browser screen, whose speaker is
-//                                   "OraSpeaker", isn't under anything the space has, so put a point at the screen.
+//   SearchPoints, SearchRadius      and objects with a collider on the UI layer within SearchRadius of these (the
+//                                   collider's object and its parent, with their children): Fire-V-Player's BS
+//                                   Browser screen, whose speaker is "OraSpeaker", isn't under anything the space
+//                                   has, so put a point at the screen. Not the whole snippet: Fire-V-Player keeps a
+//                                   second, hidden Browser there for YouTube lookups.
 //   SpeakerName1, SpeakerName2      only AudioSources with one of these in their name count ("Video Sound" and
-//                                   "Speaker"), so the space's own sounds never do. A speaker with "Right" in its name
-//                                   is the right side; one with "Left" (or the first other one), the left.
+//                                   "Speaker"), so the space's own sounds never do, and only ones that are playing. A
+//                                   speaker with "Right" in its name is the right side; one with "Left" (or the first
+//                                   other one), the left.
 // A sound that plays outside Unity (the Altspace space page, or a BS Browser page on Quest, which plays its
 // own sound) can't be read, and neither can a muted one (Unity stops working on a source it can't hear): then
 // AudioLink gets silence.
@@ -200,7 +203,8 @@ namespace AudioLink.Altspace.EditorTools
                 b.V(part, Builder.In(has, "%value"));
                 return has.result;
             }
-            var ours = b.If(speakers.body, b.Or(NameHas(b.Get("SpeakerName1")), NameHas(b.Get("SpeakerName2"))));
+            var playing = b.Member(typeof(AudioSource), "isPlaying", speakers.currentItem);
+            var ours = b.If(speakers.body, b.And(b.Or(NameHas(b.Get("SpeakerName1")), NameHas(b.Get("SpeakerName2"))), playing));
             var right = b.If(ours.ifTrue, NameHas(b.Lit("Right")));
             b.Set(right.ifTrue, "Right", speakers.currentItem);
             var noLeft = b.NotNull(right.ifFalse, b.Get("Left"));
@@ -227,8 +231,11 @@ namespace AudioLink.Altspace.EditorTools
             var hits = b.Add(new ForEach());
             b.V(overlap.result, hits.collection);
             b.C(o, hits.enter);
-            var top = b.Member(typeof(Transform), "gameObject", b.Member(typeof(Transform), "root", b.Member(typeof(Component), "transform", hits.currentItem)));
-            b.Trigger(hits.body, "AudioLinkCheck", top);
+            // The collider's parent (the screen object a BS Browser's collider sits under), else the collider's own.
+            var parent = b.Member(typeof(Transform), "parent", b.Member(typeof(Component), "transform", hits.currentItem));
+            var hasParent = b.NotNull(hits.body, parent);
+            b.Trigger(hasParent.ifNotNull, "AudioLinkCheck", b.Member(typeof(Transform), "gameObject", parent));
+            b.Trigger(hasParent.ifNull, "AudioLinkCheck", b.Member(typeof(Component), "gameObject", hits.currentItem));
 
             // One speaker plays both sides.
             b.At(200, 1300);
@@ -339,6 +346,13 @@ namespace AudioLink.Altspace.EditorTools
                 V(a, In(u, "0"));
                 V(b, In(u, "1"));
                 return u.sum;
+            }
+            public ValueOutput And(ValueOutput a, ValueOutput b)
+            {
+                var u = Add(new And());
+                V(a, u.a);
+                V(b, u.b);
+                return u.result;
             }
             public ValueOutput Or(ValueOutput a, ValueOutput b)
             {
