@@ -25,7 +25,9 @@
 // Altspace's graphs can only use the members on the SDK's list (VsStubsAllowed): no GameObject.Find and no
 // System.Array, so the four 1023-sample blocks AudioLink.cs copies out of one 4092-sample read are four reads
 // instead, of the newest 1023, 2046, 3069 and 4092 samples, each given whole to its _Samples property: the shader's
-// arrays hold 1023, so it gets the first 1023 values of each (the oldest come first), which is the block.
+// arrays hold 1023, so it gets the first 1023 values of each (the oldest come first), which is the block. Each
+// property is always set with an array of the same size (silence too), from Start on: Altspace caps an array
+// that grows past its first size and logs a warning with a stack trace every time, which costs every frame.
 //
 // GameObject > AudioLink > AudioLink for Altspace adds the AudioLink object (or updates the selected one) and
 // writes the graph to Assets/AudioLink for Altspace/AudioLink.asset. Tools > AudioLink > Write Altspace Graph writes
@@ -115,7 +117,8 @@ namespace AudioLink.Altspace.EditorTools
                 vars.Set("L" + k, new float[Block * k]);
                 vars.Set("R" + k, new float[Block * k]);
             }
-            vars.Set("Zero", new float[Block]);
+            // Silence for each _Samples property, the same size as the samples it gets.
+            for (var k = 1; k <= 4; k++) vars.Set("Zero" + k, new float[Block * k]);
             vars.Set("Left", null);
             vars.Set("Right", null);
             vars.Set("FindAt", 0f);
@@ -152,8 +155,8 @@ namespace AudioLink.Altspace.EditorTools
 
         static void Build(Builder b)
         {
-            // Start: AudioLink's texture for every shader, and each _Samples property set with 1023 values, which fixes
-            // its length (see the header).
+            // Start: AudioLink's texture for every shader, and each _Samples property set to silence of its full size, which
+            // fixes its length (see the header).
             b.At(0, 0);
             var start = b.Add(new Start());
             var global = b.Invoke(typeof(Shader), "SetGlobalTexture", typeof(string), typeof(Texture));
@@ -350,12 +353,12 @@ namespace AudioLink.Altspace.EditorTools
                 u.defaultValues["%name"] = property;
                 return Call(o, u, Get("audioMaterial"), ("%values", Get(array)));
             }
-            /// <summary>Every _Samples property set to 1023 zeros.</summary>
+            /// <summary>Every _Samples property set to zeros, each array the size its samples always have.</summary>
             public ControlOutput Silence(ControlOutput o)
             {
                 foreach (var side in new[] { "L", "R" })
-                    foreach (var block in Blocks)
-                        o = SetSamples(o, block + side, "Zero");
+                    for (var k = 0; k < 4; k++)
+                        o = SetSamples(o, Blocks[k] + side, "Zero" + (4 - k));
                 return o;
             }
             public CustomEvent Event(string name, int arguments)
