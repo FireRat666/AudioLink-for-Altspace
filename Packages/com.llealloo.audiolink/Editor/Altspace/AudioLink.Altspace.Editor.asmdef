@@ -1,5 +1,5 @@
 {
-    "name": "AudioLink.Banter.Editor",
+    "name": "AudioLink.Altspace.Editor",
     "rootNamespace": "",
     "references": [
         "Unity.VisualScripting.Core",

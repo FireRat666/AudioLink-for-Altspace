@@ -1,6 +1,6 @@
-// AudioLink for Altspace / Banter: the Visual Scripting graph that feeds AudioLink, made from this file.
+// AudioLink for Altspace: the Visual Scripting graph that feeds AudioLink, made from this file.
 //
-// Banter spaces can't run AudioLink's own C# (AudioLink.cs), so a graph does its job: every frame it reads the
+// Altspace worlds can't run AudioLink's own C# (AudioLink.cs), so a graph does its job: every frame it reads the
 // last 4092 samples of the sound with AudioSource.GetOutputData, as AudioLink.cs does, and gives them to the
 // unchanged AudioLink.shader in mat_AudioLink (_Samples0L to _Samples3R, 1023 each). Only the AudioSources it
 // is pointed at count, never the AudioListener's mix, so people's voices don't move it.
@@ -22,13 +22,13 @@
 // own sound) can't be read, and neither can a muted one (Unity stops working on a source it can't hear): then
 // AudioLink gets silence.
 //
-// Banter's graphs can only use the members on the SDK's list (VsStubsAllowed): no GameObject.Find and no
+// Altspace's graphs can only use the members on the SDK's list (VsStubsAllowed): no GameObject.Find and no
 // System.Array, so the four 1023-sample blocks AudioLink.cs copies out of one 4092-sample read are four reads
 // instead, of the newest 1023, 2046, 3069 and 4092 samples, each given whole to its _Samples property: the shader's
 // arrays hold 1023, so it gets the first 1023 values of each (the oldest come first), which is the block.
 //
-// GameObject > AudioLink > AudioLink for Banter adds the AudioLink object (or updates the selected one) and
-// writes the graph to Assets/AudioLink for Banter/AudioLink.asset. Tools > AudioLink > Write Banter Graph writes
+// GameObject > AudioLink > AudioLink for Altspace adds the AudioLink object (or updates the selected one) and
+// writes the graph to Assets/AudioLink for Altspace/AudioLink.asset. Tools > AudioLink > Write Altspace Graph writes
 // the graph again after this file changes.
 using System;
 using System.Collections;
@@ -39,11 +39,11 @@ using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 
-namespace AudioLink.Banter.EditorTools
+namespace AudioLink.Altspace.EditorTools
 {
-    internal static class AudioLinkBanterGraph
+    internal static class AudioLinkAltspaceGraph
     {
-        const string Folder = "Assets/AudioLink for Banter";
+        const string Folder = "Assets/AudioLink for Altspace";
         const string GraphPath = Folder + "/AudioLink.asset";
         const string ObjectName = "AudioLink";
         const string PackageRoot = "Packages/com.llealloo.audiolink/Runtime/";
@@ -56,7 +56,7 @@ namespace AudioLink.Banter.EditorTools
         // Clicks only reach colliders on the UI layer (5), so Fire-V-Player's screens are on it.
         const int UILayerMask = 1 << 5;
 
-        [MenuItem("GameObject/AudioLink/AudioLink for Banter", false, 10)]
+        [MenuItem("GameObject/AudioLink/AudioLink for Altspace", false, 10)]
         static void AddToScene()
         {
             var graph = WriteGraph();
@@ -66,7 +66,7 @@ namespace AudioLink.Banter.EditorTools
             if (go == null)
             {
                 go = new GameObject(ObjectName);
-                Undo.RegisterCreatedObjectUndo(go, "Add AudioLink for Banter");
+                Undo.RegisterCreatedObjectUndo(go, "Add AudioLink for Altspace");
             }
             var machine = go.GetComponent<ScriptMachine>() ?? Undo.AddComponent<ScriptMachine>(go);
             machine.nest.source = GraphSource.Macro;
@@ -76,7 +76,7 @@ namespace AudioLink.Banter.EditorTools
             EditorUtility.SetDirty(go);
         }
 
-        [MenuItem("Tools/AudioLink/Write Banter Graph")]
+        [MenuItem("Tools/AudioLink/Write Altspace Graph")]
         static void Rewrite()
         {
             var graph = WriteGraph();
