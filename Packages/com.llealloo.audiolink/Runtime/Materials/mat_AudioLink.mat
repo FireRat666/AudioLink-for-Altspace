@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Autogain: 1
-    - _AutogainDerate: 0.1
+    - _AutogainDerate: 0.005
     - _Bass: 1
     - _FadeExpFalloff: 0.3
     - _FadeLength: 0.8
@@ -39,8 +39,8 @@ Material:
     - _SourceSpatialBlend: 0
     - _SourceVolume: 0.2
     - _ThemeColorMode: 0
-    - _Threshold0: 0.45
-    - _Threshold1: 0.45
+    - _Threshold0: 0.3
+    - _Threshold1: 0.4
     - _Threshold2: 0.45
     - _Threshold3: 0.45
     - _Treble: 1
