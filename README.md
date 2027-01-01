@@ -8,18 +8,31 @@
 ## Current Status & Known Limitations
 - **Work in progress** — expect breaking changes and rough edges as development continues.
 - **Control UI / movable tablet not working yet** — the `AudioLinkController` UI and movable controller tablet have not been ported to Visual Scripting / Altspace interaction yet.
-- **Global audio capture (video player + voice chat)** — audio data is currently captured from the scene's `AudioListener` via `BS.VisualScripting.AudioListenerSpectrumData`. Because this reads the mixed listener output, AudioLink currently picks up **both** the in-world video player (e.g., Fire-V-Player) **and** other people speaking in the world.
-- **Synthesized waveform pass** — because the Visual Scripting node exposes FFT spectrum data rather than raw time-domain PCM samples, `AudioLink.shader` maps spectrum bins directly in `Pass1DFT` and synthesizes an approximate waveform in `Pass2WaveformData`.
+- **Listens to the video player only** — audio is read from the video player's own speakers (e.g., Fire-V-Player's), or from `AudioSource`s you set, not from the scene's `AudioListener`. Other people speaking in the world don't move it.
+- **Fire-V-Player's Space screen can't be heard** — set `space-screen="false"` on its snippet. See [What AudioLink Can Hear](#what-audiolink-can-hear).
+- **The v0.2 demo scene is out of date** — `AudioLink_fire-v-player.unity` still uses an older graph that captures the `AudioListener` (voices included). Use the menu described below in your own world instead of copying its `AudioLinkHandler`.
 - **No third-party custom shaders bundled** — this repository only includes AudioLink's built-in shaders/materials. Any URP-compatible shader that supports AudioLink's global `_AudioTexture` can be imported separately into your project.
 
+## What AudioLink Can Hear
+
+| Sound | Heard? |
+|---|---|
+| Fire-V-Player in its own browser screen (YouTube live streams, for example), on PC and Quest | Yes |
+| Fire-V-Player on the world's video player (video files, most YouTube videos) | Yes |
+| Your own `AudioSource` | Yes |
+| Fire-V-Player on the **Space screen** | **No** |
+| Anything muted, or at volume 0 | No |
+| People talking | No, on purpose |
+
+**The Space screen** is what Fire-V-Player can use when `space-screen` is `auto`, its default. `space-screen="false"` makes it use its own browser screen, which AudioLink can hear. Setting its sound to 2D (`audio-3d="false"`) has the same effect.
+
 ## How the Altspace Port Works
-Instead of C# / UdonSharp `AudioSource.GetOutputData`, this port drives AudioLink using Unity Visual Scripting and a modified `AudioLink.shader`:
-1. **Visual Scripting Graph (`AudioLink.asset`)**:
+Altspace worlds can't run AudioLink's own C# / UdonSharp, so a Unity Visual Scripting graph does its job:
+1. **Visual Scripting Graph (`AudioLink.asset`)**, written by **GameObject > AudioLink > AudioLink for Altspace**:
    - On `Start`, publishes `rt_AudioLink` globally via `Shader.SetGlobalTexture("_AudioTexture", audioRenderTexture)`.
-   - On `Update`, reads 1024-bin Blackman-Harris FFT spectrum data via `BS.VisualScripting.AudioListenerSpectrumData` and pushes it into `mat_AudioLink` (`_Samples0L`–`_Samples3R`).
-2. **Modified AudioLink Shader (`Packages/com.llealloo.audiolink/Runtime/Shaders/AudioLink.shader`)**:
-   - `Pass1DFT` reads FFT spectrum bins directly from `_Samples0L` and maps them into AudioLink's logarithmic note bands.
-   - `Pass2WaveformData` uses additive sine synthesis (`SynthesizeWave`) from the spectrum bins so waveform-based shaders remain reactive.
+   - Once a second, looks for the video player's speakers.
+   - On `Update`, reads the newest 4092 samples of their sound with `AudioSource.GetOutputData` and pushes them into `mat_AudioLink` (`_Samples0L`–`_Samples3R`).
+2. **AudioLink Shader**: AudioLink's own `AudioLink.shader`, unchanged.
 3. **Realtime CustomRenderTexture & URP Updates**:
    - `rt_AudioLink.asset` uses `Realtime` update mode so the texture updates every frame without a C# script calling `Update()`.
    - Built-in AudioLink materials and Amplify demo shaders are updated for Unity 6 URP (`_UNIVERSAL_RENDER_PIPELINE`, `UniversalForward` + `DepthOnly`).
@@ -37,11 +50,11 @@ Instead of C# / UdonSharp `AudioSource.GetOutputData`, this port drives AudioLin
    - `Assets/AudioLinkForAltspace-v0.1-alpha/AudioLinkDEMO.unity` — Standalone local `AudioSource` demo scene with Visual Scripting play/pause buttons.
 
 ### Adding AudioLink to Your Own Altspace Scene
-1. Copy or add the `AudioLinkHandler` GameObject from the demo scene into your scene.
-2. Make sure its `ScriptMachine` uses `AudioLink.asset` and its Object Variables are assigned:
-   - `audioMaterial` -> `Packages/com.llealloo.audiolink/Runtime/Materials/mat_AudioLink.mat`
-   - `audioRenderTexture` -> `Packages/com.llealloo.audiolink/Runtime/RenderTextures/rt_AudioLink.asset`
-3. Use any built-in AudioLink URP material or your own URP AudioLink-compatible shader reading `_AudioTexture`.
+1. Copy `Packages/com.llealloo.audiolink` into your project's `Packages` folder.
+2. For Fire-V-Player, have an empty object at the top of your scene, at `0 0 0`, named exactly `Fire-V-Player World Video`, with a **BS Object Id**. The player puts the world's video player under it, which is where AudioLink finds its speakers.
+3. Choose **GameObject > AudioLink > AudioLink for Altspace**. It adds the `AudioLink` object with its graph, material and texture already assigned.
+4. To hear Fire-V-Player's own browser screen as well, put an empty object where the screen is and add its Transform to `SearchPoints` on the `AudioLink` object. To use your own sound instead, set `audioSource`.
+5. Use any built-in AudioLink URP material or your own URP AudioLink-compatible shader reading `_AudioTexture`.
 
 ---
 

@@ -21,9 +21,10 @@
 //                                   "Speaker"), so the space's own sounds never do, and only ones that are playing. A
 //                                   speaker with "Right" in its name is the right side; one with "Left" (or the first
 //                                   other one), the left.
-// A sound that plays outside Unity (the Altspace space page, or a BS Browser page on Quest, which plays its
-// own sound) can't be read, and neither can a muted one (Unity stops working on a source it can't hear): then
-// AudioLink gets silence.
+// What can be heard: the world's video player, and a BS Browser's sound, on PC and on Quest (tested with a YouTube live
+// stream in Fire-V-Player's browser screen). Not Fire-V-Player's Space screen, which draws the space page itself: set
+// space-screen="false" on its snippet. (With its sound set to 2D, or an audio position set, it uses a BS Browser anyway.)
+// A muted source, or one at volume 0, gives AudioLink silence.
 //
 // Altspace's graphs can only use the members on the SDK's list (VsStubsAllowed): no GameObject.Find and no
 // System.Array, so the four 1023-sample blocks AudioLink.cs copies out of one 4092-sample read are four reads
